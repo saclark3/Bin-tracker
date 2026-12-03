@@ -82,7 +82,7 @@ open BinTracker.xcodeproj
 - 10-minute window for de-duplicating repeat views.
 - Starter areas offered on first launch: Garage, Basement, Attic, Hall closet, Bedroom closet.
 - Email and password sign-in (Sign in with Apple could be added later).
-- iPhone portrait; iPad any orientation.
+- Any width: narrow screens (iPhone, iPhone Duo closed, Split View) push list → detail; wide screens (iPhone Duo unfolded, iPad) show list and detail side by side, switching live as you fold or unfold. iPhone portrait or landscape; iPad any orientation.
 
 ## TestFlight (installing on phones and iPads)
 

@@ -4,6 +4,7 @@ import SwiftUI
 struct SearchView: View {
     @Environment(HouseholdStore.self) private var store
     @State private var query = ""
+    @State private var selection: BinRef?
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -28,8 +29,10 @@ struct SearchView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
+        AdaptiveSplitView(selection: $selection,
+                          placeholderTitle: "Choose a result",
+                          placeholderSymbol: "magnifyingglass") {
+            List(selection: $selection) {
                 if trimmed.isEmpty {
                     ContentUnavailableView("Find anything",
                                            systemImage: "magnifyingglass",
@@ -59,7 +62,8 @@ struct SearchView: View {
             .navigationTitle("Find")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: "Item, bin ID, name or category")
-            .navigationDestination(for: BinRef.self) { BinDetailView(binId: $0.id) }
+        } detail: { ref in
+            BinDetailView(binId: ref.id)
         }
     }
 }
