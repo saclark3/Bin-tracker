@@ -25,6 +25,7 @@ struct BinsView: View {
     @State private var jumpError: String?
     @State private var showingNewBin = false
     @State private var showingHousehold = false
+    @State private var showingEasyAdd = false
     /// Show only bins in this category (nil = all bins).
     @State private var filterCategoryId: String?
     @FocusState private var jumpFocused: Bool
@@ -112,8 +113,12 @@ struct BinsView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button { showingNewBin = true } label: { Label("New bin", systemImage: "plus") }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showingEasyAdd = true } label: { Label("Easy Add", systemImage: "mic.badge.plus") }
+                }
             }
             .sheet(isPresented: $showingHousehold) { HouseholdView(showsDone: true) }
+            .sheet(isPresented: $showingEasyAdd) { EasyAddView() }
             .sheet(isPresented: $showingNewBin) {
                 BinEditorView(bin: nil) { newId in selection = BinRef(id: newId) }
             }
