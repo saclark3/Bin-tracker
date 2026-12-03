@@ -8,13 +8,24 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27   # GitHub's Xcode 27 image (macOS 27, Apple silicon)
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      # App Store Connect requires apps built with the iOS 26 SDK (Xcode 26) or later.
-      - name: Show Xcode version
-        run: xcodebuild -version
+      # iPhone Duo runs apps built with the iOS 26 SDK in a small centered "compatibility" window.
+      # Apps built with the iOS 27.1 SDK (Xcode 27.1+) fill both of its screens natively.
+      - name: Select Xcode 27.1 or later
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_28*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then echo "::error::No Xcode 27 found on this runner"; exit 1; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK $SDK"
+          if [ "$(printf '%s\n' 27.1 "$SDK" | sort -V | head -1)" != "27.1" ]; then
+            echo "::error::iOS SDK $SDK is older than 27.1, so the app would run in compatibility mode on iPhone Duo"; exit 1
+          fi
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
