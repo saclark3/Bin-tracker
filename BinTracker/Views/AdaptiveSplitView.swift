@@ -22,11 +22,18 @@ struct AdaptiveSplitView<Selection: Hashable, Sidebar: View, Detail: View>: View
     @ViewBuilder var detail: (Selection) -> Detail
 
     @State private var detailPath = NavigationPath()
+    /// Always show both columns when there's room. Left to `.automatic`, SwiftUI treats a
+    /// portrait regular-width screen (the unfolded iPhone Duo held upright, iPad portrait) like
+    /// iPad portrait: tapping a bin slides the list away and shows only the bin. Pinning `.all`
+    /// keeps the list on the left and the open bin on the right, like Mail or Notes when unfolded.
+    @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             sidebar()
                 .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
+                // No button to hide the list: it stays put while you work in the open bin.
+                .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack(path: $detailPath) {
                 if let selection {
@@ -39,6 +46,8 @@ struct AdaptiveSplitView<Selection: Hashable, Sidebar: View, Detail: View>: View
             }
         }
         .navigationSplitViewStyle(.balanced)
+        // If anything (rotation, multitasking) collapses the list, put it back.
+        .onChange(of: columns) { if columns != .all { columns = .all } }
         // Picking something else in the list starts the detail pane from its top level.
         .onChange(of: selection) { detailPath = NavigationPath() }
     }
