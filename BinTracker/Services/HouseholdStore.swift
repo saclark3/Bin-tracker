@@ -348,6 +348,26 @@ final class HouseholdStore {
         logAccess(.edited, for: bin)
     }
 
+    /// Adds several items at once (Easy Add). A name already in the bin gets its quantity
+    /// raised instead of a second row with the same name.
+    func addItems(_ entries: [(name: String, quantity: Int)], to bin: Bin) {
+        guard !entries.isEmpty else { return }
+        let batch = db.batch()
+        let existing = items(in: bin)
+        for entry in entries {
+            if let match = existing.first(where: { $0.name.caseInsensitiveCompare(entry.name) == .orderedSame }) {
+                batch.updateData(["quantity": FieldValue.increment(Int64(entry.quantity)), "updatedAt": Date.now],
+                                 forDocument: col("items").document(match.id))
+            } else {
+                let ref = col("items").document()
+                batch.setData(Item(id: ref.documentID, binId: bin.id, name: entry.name, quantity: entry.quantity).data,
+                              forDocument: ref)
+            }
+        }
+        batch.commit(completion: report)
+        logAccess(.edited, for: bin)
+    }
+
     func updateItem(_ item: Item, previousBinId: String) {
         var updated = item
         updated.updatedAt = .now

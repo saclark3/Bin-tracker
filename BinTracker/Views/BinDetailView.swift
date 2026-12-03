@@ -10,6 +10,7 @@ struct BinDetailView: View {
     @State private var showingHistory = false
     @State private var loggedView = false
     @State private var showingNewPickList = false
+    @State private var showingEasyAdd = false
     @FocusState private var quickFocused: Bool
 
     var body: some View {
@@ -50,6 +51,9 @@ struct BinDetailView: View {
                         .onSubmit { addQuickItem(to: bin) }
                     Button { addQuickItem(to: bin) } label: { Image(systemName: "plus.circle.fill").font(.title2) }
                         .disabled(quickItem.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                Button { showingEasyAdd = true } label: {
+                    Label("Easy Add by voice", systemImage: "mic.fill")
                 }
                 ForEach(items) { item in
                     Button { editingItem = item } label: { ItemRow(item: item) }
@@ -95,6 +99,7 @@ struct BinDetailView: View {
         .sheet(item: $editingItem) { ItemEditorView(item: $0) }
         .sheet(isPresented: $showingEditBin) { BinEditorView(bin: bin) }
         .sheet(isPresented: $showingHistory) { AccessHistoryView(bin: bin) }
+        .sheet(isPresented: $showingEasyAdd) { EasyAddView(bin: bin) }
     }
 
     private func addQuickItem(to bin: Bin) {

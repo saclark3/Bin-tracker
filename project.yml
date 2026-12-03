@@ -39,6 +39,11 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        # Easy Add: speak what's going into a bin.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Bins listens while you describe what you're putting into a bin."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Bins turns what you say into a list of items for the bin. Speech is processed on your iPhone when possible."
+        # Apple's on-device model (iOS 26+) is used when present; older iOS versions still launch.
+        OTHER_LDFLAGS: "$(inherited) -weak_framework FoundationModels"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         TARGETED_DEVICE_FAMILY: "1,2"

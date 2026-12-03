@@ -24,6 +24,12 @@ when the device is back online.
   pull them. Lists are grouped by area, so they read in the order you'd walk the house. Checking something off
   counts as opening that bin. Add a bin or item to a list from its screen too (the checklist button, or press and
   hold an item). Several people can check off the same list at once.
+- **Easy Add (voice)**: tap the microphone button on the Bins tab (or "Easy Add by voice" on a bin) and say
+  what's going in, e.g. "Bin 12: three extension cords, a hammer and two boxes of screws". Bins splits it into
+  separate items with quantities, picks the bin from the ID you said (or creates it if it's new), and shows the
+  list to fix before you tap Add. Items already in the bin get their count raised instead of a duplicate row.
+  Speech is recognized on the iPhone. On iOS 26 devices with Apple Intelligence, Apple's on-device model sorts out
+  the items; otherwise a built-in rule-based reader does. No account or API key needed, and you can type instead.
 - **Apple Watch app**: shows your pick lists to check off, recent bins, and a bin search with quick add
   (dictate an item into a bin). See *Apple Watch* below.
 
