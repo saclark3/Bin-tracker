@@ -44,7 +44,8 @@ targets:
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Bins turns what you say into a list of items for the bin. Speech is processed on your iPhone when possible."
         # Apple's on-device model (iOS 26+) is used when present; older iOS versions still launch.
         OTHER_LDFLAGS: "$(inherited) -weak_framework FoundationModels"
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        # Portrait and landscape on iPhone, so the unfolded iPhone Duo screen and iPhone Split View work either way up.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         TARGETED_DEVICE_FAMILY: "1,2"
   BinTrackerWatch:

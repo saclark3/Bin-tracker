@@ -5,12 +5,21 @@ enum BinSort: String, CaseIterable, Identifiable {
     case frequent = "Most used"
     case code = "Bin ID"
     var id: String { rawValue }
+
+    var shortLabel: String {
+        switch self {
+        case .recent: "Recent"
+        case .frequent: "Most"
+        case .code: "ID"
+        }
+    }
 }
 
 struct BinsView: View {
     @Environment(HouseholdStore.self) private var store
 
-    @State private var path: [BinRef] = []
+    /// The open bin. Narrow screens push it; wide screens (iPhone Duo unfolded, iPad) show it beside the list.
+    @State private var selection: BinRef?
     @State private var sort: BinSort = .recent
     @State private var jumpCode = ""
     @State private var jumpError: String?
@@ -22,8 +31,10 @@ struct BinsView: View {
     @FocusState private var jumpFocused: Bool
 
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
+        AdaptiveSplitView(selection: $selection,
+                          placeholderTitle: "Choose a bin",
+                          placeholderSymbol: "shippingbox") {
+            List(selection: $selection) {
                 Section {
                     HStack {
                         Image(systemName: "number").foregroundStyle(.secondary)
@@ -61,10 +72,11 @@ struct BinsView: View {
                     }
                 } header: {
                     VStack(alignment: .leading, spacing: 8) {
-                        Picker("Sort", selection: $sort) {
-                            ForEach(BinSort.allCases) { Text($0.rawValue).tag($0) }
+                        // Shorter labels when the column is narrow (iPhone Duo cover screen, side column).
+                        ViewThatFits(in: .horizontal) {
+                            sortPicker(short: false)
+                            sortPicker(short: true)
                         }
-                        .pickerStyle(.segmented)
                         if let filter = activeFilter {
                             Button { filterCategoryId = nil } label: {
                                 Label("Showing \(filter.name) only", systemImage: "xmark.circle.fill")
@@ -77,7 +89,6 @@ struct BinsView: View {
                 }
             }
             .navigationTitle("Bins")
-            .navigationDestination(for: BinRef.self) { BinDetailView(binId: $0.id) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
@@ -109,10 +120,23 @@ struct BinsView: View {
             .sheet(isPresented: $showingHousehold) { HouseholdView(showsDone: true) }
             .sheet(isPresented: $showingEasyAdd) { EasyAddView() }
             .sheet(isPresented: $showingNewBin) {
-                BinEditorView(bin: nil) { newId in path.append(BinRef(id: newId)) }
+                BinEditorView(bin: nil) { newId in selection = BinRef(id: newId) }
             }
             .onChange(of: jumpCode) { jumpError = nil }
+            .onChange(of: store.bins) {
+                // Close a bin that was deleted (here or on another device).
+                if let s = selection, store.bin(s.id) == nil { selection = nil }
+            }
+        } detail: { ref in
+            BinDetailView(binId: ref.id)
         }
+    }
+
+    private func sortPicker(short: Bool) -> some View {
+        Picker("Sort", selection: $sort) {
+            ForEach(BinSort.allCases) { Text(short ? $0.shortLabel : $0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
     }
 
     private var activeFilter: BinCategory? { store.category(filterCategoryId) }
@@ -134,7 +158,7 @@ struct BinsView: View {
         if let bin = store.find(code: jumpCode) {
             jumpCode = ""
             jumpFocused = false
-            path.append(BinRef(id: bin.id))
+            selection = BinRef(id: bin.id)
         } else {
             jumpError = "No bin with ID \(BinCode.lookupKey(jumpCode))."
         }
@@ -155,7 +179,7 @@ struct BinRow: View {
                 if !cats.isEmpty {
                     FlowLayout(spacing: 4) { ForEach(cats) { CategoryChip(category: $0) } }
                 }
-                HStack(spacing: 10) {
+                RowOrColumn {
                     Label("\(store.items(in: bin).count)", systemImage: "list.bullet")
                     Label("\(store.accessCount(bin, days: 30))× in 30d", systemImage: "clock.arrow.circlepath")
                     if let last = bin.lastAccessed { Text(last.relativeDescription) }

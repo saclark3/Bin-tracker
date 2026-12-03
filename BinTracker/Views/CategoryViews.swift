@@ -7,10 +7,13 @@ struct CategoriesView: View {
 
     @State private var showingNew = false
     @State private var newName = ""
+    @State private var selection: CategoryRef?
 
     var body: some View {
-        NavigationStack {
-            List {
+        AdaptiveSplitView(selection: $selection,
+                          placeholderTitle: "Choose a category",
+                          placeholderSymbol: "tag") {
+            List(selection: $selection) {
                 if store.categories.isEmpty {
                     ContentUnavailableView {
                         Label("No categories yet", systemImage: "tag")
@@ -22,7 +25,7 @@ struct CategoriesView: View {
                     }
                 }
                 ForEach(store.categories) { category in
-                    NavigationLink(value: category) {
+                    NavigationLink(value: CategoryRef(id: category.id)) {
                         HStack {
                             CategoryDot(colorName: category.colorName)
                             Text(category.name)
@@ -38,8 +41,6 @@ struct CategoriesView: View {
                 }
             }
             .navigationTitle("Categories")
-            .navigationDestination(for: BinCategory.self) { CategoryDetailView(categoryId: $0.id) }
-            .navigationDestination(for: BinRef.self) { BinDetailView(binId: $0.id) }
             .toolbar {
                 Button { showingNew = true } label: { Label("New category", systemImage: "plus") }
             }
@@ -52,9 +53,18 @@ struct CategoriesView: View {
                 }
                 Button("Cancel", role: .cancel) { newName = "" }
             }
+            .onChange(of: store.categories) {
+                if let s = selection, store.category(s.id) == nil { selection = nil }
+            }
+        } detail: { ref in
+            CategoryDetailView(categoryId: ref.id)
+                .navigationDestination(for: BinRef.self) { BinDetailView(binId: $0.id) }
         }
     }
 }
+
+/// Navigation value for opening a category.
+struct CategoryRef: Hashable { let id: String }
 
 // MARK: - One category
 struct CategoryDetailView: View {
