@@ -6,6 +6,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      revoke_old_dev_certs:
+        description: "First revoke ALL Apple Development certificates (fixes 'maximum number of certificates'). Safe here: no Mac uses them; TestFlight builds are unaffected."
+        type: boolean
+        default: false
 
 concurrency:
   group: testflight
@@ -52,6 +57,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
           echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+
+      # Each run's fresh Mac makes a new development certificate, and Apple caps how many an
+      # account can have. Note the ones that exist now, so the cleanup step at the end revokes
+      # only the one this run creates. See .github/scripts/asc_dev_certs.rb.
+      - name: Note existing development certificates
+        run: |
+          if [ "${{ inputs.revoke_old_dev_certs }}" = "true" ]; then
+            ruby .github/scripts/asc_dev_certs.rb revoke-all
+          fi
+          ruby .github/scripts/asc_dev_certs.rb list | sort > "$RUNNER_TEMP/certs_before.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/certs_before.txt" | tr -d ' ') development certificate(s) before this run"
 
       - name: Archive
         run: |
@@ -101,6 +117,14 @@ jobs:
             || { grep -iE "error" export.log; tail -60 export.log; exit 1; }
           grep -iE "upload|succeeded" export.log | tail -5
           echo "Uploaded build ${{ github.run_number }}. It appears in TestFlight after Apple finishes processing (usually 5-15 minutes)."
+
+      - name: Revoke this run's development certificate
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/certs_before.txt" ] || exit 0
+          ruby .github/scripts/asc_dev_certs.rb list | sort > "$RUNNER_TEMP/certs_after.txt"
+          new=$(comm -13 "$RUNNER_TEMP/certs_before.txt" "$RUNNER_TEMP/certs_after.txt")
+          ruby .github/scripts/asc_dev_certs.rb revoke $new
 
       - name: Remove key
         if: always()
