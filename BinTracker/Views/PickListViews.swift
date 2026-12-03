@@ -4,12 +4,14 @@ import SwiftUI
 /// Named lists of bins (and items) to fetch. Check them off as you grab them, here or on the Apple Watch.
 struct PickListsView: View {
     @Environment(HouseholdStore.self) private var store
-    @State private var path: [PickListRef] = []
+    @State private var selection: PickListRef?
     @State private var showingNew = false
 
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
+        AdaptiveSplitView(selection: $selection,
+                          placeholderTitle: "Choose a pick list",
+                          placeholderSymbol: "checklist") {
+            List(selection: $selection) {
                 if store.pickLists.isEmpty {
                     ContentUnavailableView {
                         Label("No pick lists yet", systemImage: "checklist")
@@ -30,15 +32,18 @@ struct PickListsView: View {
                 }
             }
             .navigationTitle("Pick lists")
-            .navigationDestination(for: PickListRef.self) { PickListDetailView(listId: $0.id) }
-            .navigationDestination(for: BinRef.self) { BinDetailView(binId: $0.id) }
             .toolbar {
                 Button { showingNew = true } label: { Label("New pick list", systemImage: "plus") }
                     .disabled(store.bins.isEmpty)
             }
             .sheet(isPresented: $showingNew) {
-                PickListEditorView(list: nil) { newId in path.append(PickListRef(id: newId)) }
+                PickListEditorView(list: nil) { newId in selection = PickListRef(id: newId) }
             }
+            .onChange(of: store.pickLists) {
+                if let s = selection, store.pickList(s.id) == nil { selection = nil }
+            }
+        } detail: { ref in
+            PickListDetailView(listId: ref.id)
         }
     }
 }

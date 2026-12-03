@@ -1,15 +1,24 @@
 import SwiftUI
 
+/// What the Areas list can open: an area, or a bin that has no location yet.
+enum AreasSelection: Hashable {
+    case area(String)
+    case bin(String)
+}
+
 /// Areas (rooms) → spots within them → bins at each spot.
 struct AreasView: View {
     @Environment(HouseholdStore.self) private var store
 
     @State private var showingNewArea = false
     @State private var newAreaName = ""
+    @State private var selection: AreasSelection?
 
     var body: some View {
-        NavigationStack {
-            List {
+        AdaptiveSplitView(selection: $selection,
+                          placeholderTitle: "Choose an area",
+                          placeholderSymbol: "house") {
+            List(selection: $selection) {
                 if store.areas.isEmpty {
                     ContentUnavailableView {
                         Label("No areas yet", systemImage: "house")
@@ -21,7 +30,7 @@ struct AreasView: View {
                     }
                 }
                 ForEach(store.areas) { area in
-                    NavigationLink(value: area) {
+                    NavigationLink(value: AreasSelection.area(area.id)) {
                         Label {
                             VStack(alignment: .leading) {
                                 Text(area.name)
@@ -40,15 +49,12 @@ struct AreasView: View {
                 if !unplaced.isEmpty {
                     Section("Bins with no location") {
                         ForEach(unplaced) { bin in
-                            NavigationLink(value: BinRef(id: bin.id)) { BinRow(bin: bin) }
+                            NavigationLink(value: AreasSelection.bin(bin.id)) { BinRow(bin: bin) }
                         }
                     }
                 }
             }
             .navigationTitle("Areas")
-            .navigationDestination(for: Area.self) { AreaDetailView(areaId: $0.id) }
-            .navigationDestination(for: Spot.self) { SpotDetailView(spotId: $0.id) }
-            .navigationDestination(for: BinRef.self) { BinDetailView(binId: $0.id) }
             .toolbar {
                 Button { showingNewArea = true } label: { Label("New area", systemImage: "plus") }
             }
@@ -61,6 +67,18 @@ struct AreasView: View {
                 }
                 Button("Cancel", role: .cancel) { newAreaName = "" }
             }
+            .onChange(of: store.areas) {
+                if case .area(let id) = selection, store.area(id) == nil { selection = nil }
+            }
+        } detail: { selected in
+            Group {
+                switch selected {
+                case .area(let id): AreaDetailView(areaId: id)
+                case .bin(let id): BinDetailView(binId: id)
+                }
+            }
+            .navigationDestination(for: Spot.self) { SpotDetailView(spotId: $0.id) }
+            .navigationDestination(for: BinRef.self) { BinDetailView(binId: $0.id) }
         }
     }
 
