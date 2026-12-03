@@ -115,6 +115,11 @@ The watch app has its own bundle ID, `com.saclark3.bintracker.watchkitapp`. Xcod
 during the TestFlight build (the API key has Admin access). If a build fails with a signing or profile error for
 that ID, register it by hand the same way as step 1 (description `Bins Watch`).
 
+If a build fails with "Your account has reached the maximum number of certificates": each build's fresh Mac
+makes a development certificate, and the workflow revokes the one it made at the end. To clear leftovers from
+older builds, open Actions › TestFlight › **Run workflow** and tick "revoke old dev certs". That only revokes
+Apple Development certificates, which nothing else uses here (no Mac); TestFlight builds aren't affected.
+
 Adding testers: in App Store Connect › TestFlight, create an internal group and add yourself.
 To add someone else (they install with their own Apple ID), invite them first under Users and Access,
 then add them to the group. They'll get an email to install TestFlight and the app.
